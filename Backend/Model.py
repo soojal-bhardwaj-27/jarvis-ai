@@ -1,11 +1,13 @@
+import os
 import cohere
 from rich import print
-from dotenv import dotenv_values
+from dotenv import load_dotenv, dotenv_values
 from cohere.types import UserMessage, ChatbotMessage
 
 # Load API key
-env_vars = dotenv_values(".env")
-CohereAPIkey = env_vars.get("CohereAPIkey") or env_vars.get("COHERE_API_KEY")
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
+env_vars = os.environ
+CohereAPIkey = env_vars.get("COHERE_API_KEY")
 
 if not CohereAPIkey:
     raise ValueError("❌ COHERE_API_KEY not found in .env file")
@@ -65,12 +67,15 @@ def FirstLayerDMM(prompt: str = "test"):
             response += event.text
 
     response = response.replace("\n", "")
+    print(f"[DEBUG] Raw response from co.chat_stream: {response}")
     response = response.split(",")
 
     response = [i.strip() for i in response]
+    print(f"[DEBUG] Split and stripped response: {response}")
 
     # keep only recognized commands
     response = [task for task in response if any(task.startswith(func) for func in funcs)]
+    print(f"[DEBUG] Filtered response (intents): {response}")
 
     # fallback if nothing matched
     if not response:

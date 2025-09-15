@@ -58,10 +58,12 @@ class JarvisChatbot:
             # Add current time context
             current_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             context_message = f"Current time: {current_time}\n\nUser: {message}"
-            
+            print(f"[DEBUG] Chatbot received message: {context_message}")
+
             # Use chat history if enabled
             history = self.chat_history if use_history else []
-            
+            print(f"[DEBUG] Chatbot history length: {len(history)}")
+
             # Get response from Cohere
             stream = self.co.chat_stream(
                 model="command-r-plus",
@@ -71,23 +73,24 @@ class JarvisChatbot:
                 prompt_truncation="OFF",
                 preamble=self.preamble,
             )
-            
+
             response = ""
             for event in stream:
                 if event.event_type == "text-generation":
                     response += event.text
-            
+            print(f"[DEBUG] Chatbot raw response from Cohere: {response}")
+
             # Update chat history if enabled
             if use_history:
                 self.chat_history.append(UserMessage(message=message))
                 self.chat_history.append(ChatbotMessage(message=response))
-                
+
                 # Keep history manageable (last 20 exchanges)
                 if len(self.chat_history) > 40:
                     self.chat_history = self.chat_history[-40:]
-            
+
             return response.strip()
-            
+
         except Exception as e:
             error_msg = f"I apologize, but I encountered an error: {str(e)}"
             print(f"[red]❌ Chatbot Error: {e}[/red]")

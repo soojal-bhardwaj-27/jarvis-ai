@@ -17,6 +17,7 @@ import os
 import argparse
 import threading
 import time
+import random
 from rich import print
 from rich.console import Console
 from rich.panel import Panel
@@ -33,7 +34,7 @@ from TexToSpeech import TextToSpeech
 from SpeechToText import SpeechToText
 from RealtimeSearchEngine import RealtimeSearchEngine
 from Automation import JarvisAutomation
-from ImageGeneration import JarvisImageGenerator
+
 from GUI import run_jarvis_gui
 from web_app import JarvisWebApp
 
@@ -65,7 +66,17 @@ class JarvisMain:
         if not gui_mode:
             # Show startup banner
             self.show_banner()
-    
+
+    def speak_notification(self, message: str):
+        """
+        Speak a notification message if voice is available.
+        """
+        if self.voice_available and hasattr(self, 'tts'):
+            try:
+                self.tts.speak(message)
+            except Exception as e:
+                print(f"[yellow]⚠️ TTS Error for notification: {e}[/yellow]")
+
     def init_components(self):
         """
         Initialize all Jarvis components
@@ -83,7 +94,7 @@ class JarvisMain:
             self.automation = JarvisAutomation()
             print("[green]✅ Automation system initialized[/green]")
             
-            self.image_generator = JarvisImageGenerator()
+    
             print("[green]✅ Image generator initialized[/green]")
             
             # Voice components (optional)
@@ -131,6 +142,9 @@ class JarvisMain:
         """
         
         print(Panel(banner, style="cyan", expand=False))
+        
+        # Personalized greeting
+        print("[bold green]Hello Soojal, how can I help you today?[/bold green]")
         
         if self.voice_available:
             print("[green]🎤 Voice recognition is available! Say 'Jarvis' followed by your command.[/green]")
@@ -217,6 +231,10 @@ class JarvisMain:
                     response = self.automation.create_reminder(reminder_text, "upcoming")
                     responses.append(response)
                 
+                elif intent.startswith("open portfolio"):
+                    response = self.automation.open_application("https://soojal-portfolio.vercel.app/")
+                    responses.append(response)
+
                 elif intent.startswith("exit"):
                     responses.append("Goodbye! It was great working with you!")
                     self.running = False
@@ -225,6 +243,11 @@ class JarvisMain:
                     # Default to general conversation
                     response = self.chatbot.chat(user_input)
                     responses.append(response)
+            
+            # Add a random acknowledgment
+            acknowledgments = ["Yes, sir.", "Right away.", "Consider it done.", "Next, please.", "Affirmative."]
+            random_ack = random.choice(acknowledgments)
+            responses.append(random_ack)
             
             return "\n".join(responses) if responses else "I'm not sure how to help with that. Could you please rephrase?"
             
@@ -240,7 +263,18 @@ class JarvisMain:
             command (str): Voice command received
         """
         print(f"[green]🎤 Voice command: {command}[/green]")
-        
+
+        # Check for activation phrase
+        if command.lower().startswith("jarvis"):
+            acknowledgement = "Yes, what can I help you with?"
+            print(f"[blue]🤖 Jarvis: {acknowledgement}[/blue]")
+            if self.voice_available and hasattr(self, 'tts'):
+                try:
+                    self.tts.speak(acknowledgement)
+                except Exception as e:
+                    print(f"[yellow]⚠️ TTS Error: {e}[/yellow]")
+            command = command[len("jarvis"):].strip() # Remove "Jarvis" from the command
+
         # Process the command
         response = self.process_command(command)
         
@@ -311,8 +345,10 @@ class JarvisMain:
                 
                 # Process regular commands
                 print("[yellow]🔄 Processing...[/yellow]")
+                self.speak_notification("Task started.")
                 response = self.process_command(user_input)
                 print(f"[blue]🤖 Jarvis: {response}[/blue]")
+                self.speak_notification("Task completed.")
                 
                 # Speak response if TTS is available and response is short enough
                 if self.voice_available and hasattr(self, 'tts') and len(response) < 300:
@@ -397,7 +433,7 @@ class JarvisMain:
             print("[cyan]🚀 Launching Jarvis GUI...[/cyan]")
             
             # Import and run GUI
-            run_jarvis_gui()
+            run_jarvis_gui(jarvis_app=self, chatbot=self.chatbot, stt=self.stt, tts=self.tts, search_engine=self.search_engine, automation=self.automation)
             
         except Exception as e:
             print(f"[red]❌ Error launching GUI: {e}[/red]")
@@ -423,7 +459,7 @@ class JarvisMain:
         if self.web_mode:
             self.run_web_mode()
         elif self.gui_mode:
-            run_jarvis_gui()
+            run_jarvis_gui(jarvis_app=self, chatbot=self.chatbot, stt=self.stt, tts=self.tts, search_engine=self.search_engine, automation=self.automation)
         else:
             self.run_console_mode()
     

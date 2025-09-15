@@ -24,6 +24,8 @@ from dotenv import load_dotenv
 from rich import print
 import schedule
 import psutil
+import os
+import pygame
 
 load_dotenv()
 
@@ -64,6 +66,7 @@ class JarvisProactiveAssistant:
         
         # Initialize Google AI Studio
         self.google_api_key = os.getenv("GOOGLE_AI_API_KEY")
+        print(f"[DEBUG] GOOGLE_AI_API_KEY: {self.google_api_key}")
         if self.google_api_key:
             genai.configure(api_key=self.google_api_key)
             self.gemini_model = genai.GenerativeModel('gemini-pro')
@@ -391,6 +394,22 @@ class JarvisProactiveAssistant:
     
     def trigger_notification(self, task: ProactiveTask):
         """Trigger notification for a proactive task"""
+        print(f"[cyan]🔔 Triggering notification for task: {task.description}[/cyan]")
+        
+        # Play sound for reminders
+        if task.task_type == "reminder":
+            sound_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "static", "simple_beep.mp3")
+            if os.path.exists(sound_file):
+                try:
+                    pygame.mixer.music.load(sound_file)
+                    pygame.mixer.music.play()
+                    while pygame.mixer.music.get_busy():
+                        pygame.time.Clock().tick(10) # Limit CPU usage
+                except Exception as e:
+                    print(f"[red]❌ Error playing sound: {e}[/red]")
+            else:
+                print(f"[red]❌ Sound file not found: {sound_file}[/red]")
+
         for callback in self.notification_callbacks:
             try:
                 callback(task)

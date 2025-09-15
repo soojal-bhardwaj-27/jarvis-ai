@@ -25,10 +25,10 @@ from Chatbot import JarvisChatbot
 from TexToSpeech import TextToSpeech
 from RealtimeSearchEngine import RealtimeSearchEngine
 from Automation import JarvisAutomation
-from ImageGeneration import JarvisImageGenerator
+
 
 class JarvisWebApp:
-    def __init__(self, chatbot=None, search_engine=None, automation=None, image_generator=None, tts=None, stt=None):
+    def __init__(self, chatbot=None, search_engine=None, automation=None, tts=None, stt=None):
         """Initialize Jarvis Web Application"""
         self.app = Flask(__name__)
         self.app.config['SECRET_KEY'] = 'jarvis_ai_secret_key_2024'
@@ -40,11 +40,10 @@ class JarvisWebApp:
         self.socketio = SocketIO(self.app, cors_allowed_origins="*")
         
         # Use provided components or initialize new ones
-        if chatbot and search_engine and automation and image_generator:
+        if chatbot and search_engine and automation:
             self.chatbot = chatbot
             self.search_engine = search_engine
             self.automation = automation
-            self.image_generator = image_generator
             self.tts = tts
             self.stt = stt
             print("[green]🔗 Using shared Jarvis components![/green]")
@@ -74,8 +73,8 @@ class JarvisWebApp:
             self.automation = JarvisAutomation()
             print("[green]✅ Automation system initialized[/green]")
             
-            self.image_generator = JarvisImageGenerator()
-            print("[green]✅ Image generator initialized[/green]")
+    
+
             
             # TTS for web (optional - browser can handle speech)
             try:
@@ -166,45 +165,7 @@ class JarvisWebApp:
             except Exception as e:
                 return jsonify({'error': str(e)}), 500
         
-        @self.app.route('/api/image/generate', methods=['POST'])
-        def generate_image():
-            """Image generation API endpoint"""
-            try:
-                data = request.get_json()
-                prompt = data.get('prompt', '')
-                service = data.get('service', 'auto')
-                
-                result = self.image_generator.generate_image(prompt, service)
-                
-                return jsonify({
-                    'result': result,
-                    'prompt': prompt,
-                    'service': service,
-                    'timestamp': datetime.datetime.now().isoformat()
-                })
-                
-            except Exception as e:
-                return jsonify({'error': str(e)}), 500
-        
-        @self.app.route('/api/image/list')
-        def list_images():
-            """List generated images"""
-            try:
-                result = self.image_generator.list_generated_images()
-                return jsonify({
-                    'result': result,
-                    'timestamp': datetime.datetime.now().isoformat()
-                })
-            except Exception as e:
-                return jsonify({'error': str(e)}), 500
-        
-        @self.app.route('/images/<filename>')
-        def serve_image(filename):
-            """Serve generated images"""
-            try:
-                return send_from_directory('generated_images', filename)
-            except Exception as e:
-                return jsonify({'error': str(e)}), 404
+
         
         @self.app.route('/api/system/info')
         def system_info():
@@ -259,6 +220,21 @@ class JarvisWebApp:
                 command = data.get('command', '')
                 
                 if command:
+                    # Check for activation phrase
+                    if command.lower().startswith("jarvis"):
+                        acknowledgement = "Yes, what can I help you with?"
+                        emit('chat_response', {
+                            'response': acknowledgement,
+                            'original_message': command,
+                            'timestamp': datetime.datetime.now().isoformat()
+                        })
+                        if self.tts:
+                            try:
+                                self.tts.speak(acknowledgement)
+                            except Exception as e:
+                                print(f"[yellow]⚠️ TTS Error: {e}[/yellow]")
+                        command = command[len("jarvis"):].strip() # Remove "Jarvis" from the command
+
                     response = self.process_command(command)
                     
                     emit('voice_response', {
@@ -319,10 +295,7 @@ class JarvisWebApp:
                     response = self.automation.get_system_info()
                     responses.append(response)
                 
-                elif intent.startswith("generate image"):
-                    prompt = intent.replace("generate image ", "")
-                    response = self.image_generator.generate_image(prompt)
-                    responses.append(response)
+
                 
                 elif intent.startswith("youtube search"):
                     query = intent.replace("youtube search ", "")

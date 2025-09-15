@@ -13,7 +13,7 @@ selenium
 mtranslate
 pygame
 edge-tts
-PyQt5
+PyQt5==5.15.6
 webdriver-manager
 speechrecognition
 pyaudio

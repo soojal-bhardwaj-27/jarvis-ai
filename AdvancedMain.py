@@ -275,6 +275,11 @@ class AdvancedJarvisMain:
                     app_name = intent.replace("open ", "")
                     base_response = self.automation.open_application(app_name)
                 
+                elif intent.startswith("write"):
+                    print(f"[DEBUG] Write intent detected: {intent}")
+                    text_to_write = intent.replace("write ", "")
+                    base_response = self.automation.type_text(text_to_write)
+                
                 elif intent.startswith("close"):
                     app_name = intent.replace("close ", "")
                     base_response = self.automation.close_application(app_name)
@@ -608,6 +613,7 @@ This is AI assistance at the level of Tony Stark's Jarvis!
         """Run Advanced Jarvis in console mode"""
         # Start voice recognition if available
         if self.voice_available:
+            print("[DEBUG] Voice available is True. Attempting to start continuous listening.")
             print("[cyan]🎧 Starting advanced voice recognition...[/cyan]")
             voice_thread = self.stt.start_continuous_listening(
                 callback=self.handle_voice_command,
@@ -802,7 +808,7 @@ This is AI assistance at the level of Tony Stark's Jarvis!
         """Main run method for advanced Jarvis"""
         try:
             # Show initial proactive suggestions
-            suggestions = self.proactive_assistant.generate_proactive_suggestions(
+            suggestions = self.proactive_assistant.generate_intelligent_suggestions(
                 self.proactive_assistant.get_current_context()
             )
             

@@ -44,6 +44,10 @@ class TextToSpeech:
             while pygame.mixer.music.get_busy():
                 await asyncio.sleep(0.1)
             
+            # Stop and unload the music to release the file handle
+            pygame.mixer.music.stop()
+            pygame.mixer.music.unload()
+            
             # Clean up temporary file
             os.unlink(tmp_path)
             

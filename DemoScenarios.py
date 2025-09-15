@@ -116,7 +116,7 @@ class JarvisDemoScenarios:
         print("\n[yellow]💡 Generating AI-Powered Suggestions:[/yellow]")
         
         current_context = self.jarvis.proactive_assistant.get_current_context()
-        suggestions = self.jarvis.proactive_assistant.generate_proactive_suggestions(current_context)
+        suggestions = self.jarvis.proactive_assistant.generate_intelligent_suggestions(current_context)
         
         if suggestions:
             table = Table(title="🤖 Proactive AI Suggestions")

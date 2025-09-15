@@ -13,6 +13,7 @@ import subprocess
 import psutil
 import time
 import webbrowser
+import pyautogui
 import shutil
 import json
 import datetime
@@ -94,58 +95,84 @@ class JarvisAutomation:
     
     def open_application(self, app_name: str) -> str:
         """
-        Open an application
-        
-        Args:
-            app_name (str): Name of the application to open
-            
-        Returns:
-            str: Result message
+        Opens a specified application.
         """
         try:
-            print(f"[cyan]🚀 Opening {app_name}...[/cyan]")
-            
-            if APP_OPENER_AVAILABLE:
-                app_open(app_name, match_closest=True)
-                return f"Successfully opened {app_name}"
+            if "notepad" in app_name.lower():
+                subprocess.Popen(["notepad.exe"])
+                time.sleep(1) # Give Notepad time to open
+                # Attempt to bring Notepad to the foreground
+                notepad_windows = pyautogui.getWindowsWithTitle("Untitled - Notepad")
+                if notepad_windows:
+                    notepad_windows[0].activate()
+                return f"Opening Notepad."
+            elif "word" in app_name.lower() or "microsoft word" in app_name.lower():
+                subprocess.Popen(["start", "winword"], shell=True)
+                return f"Opening Microsoft Word."
             else:
-                # Fallback to subprocess for common applications
-                common_apps = {
-                    'notepad': 'notepad',
-                    'calculator': 'calc',
-                    'chrome': 'chrome',
-                    'firefox': 'firefox',
-                    'edge': 'msedge',
-                    'explorer': 'explorer',
-                    'cmd': 'cmd',
-                    'powershell': 'powershell'
-                }
-                
-                app_lower = app_name.lower()
-                if app_lower in common_apps:
-                    subprocess.run(common_apps[app_lower], shell=True)
-                    return f"Successfully opened {app_name}"
-                else:
-                    # Try to run directly
-                    subprocess.run(app_name, shell=True)
-                    return f"Attempted to open {app_name}"
-            
+                # Attempt to open other applications using start command
+                subprocess.Popen(["start", app_name], shell=True)
+                return f"Attempting to open {app_name}."
         except Exception as e:
-            print(f"[red]❌ Error opening {app_name}: {e}[/red]")
-            return f"I couldn't open {app_name}. Error: {str(e)}"
+            return f"Error opening {app_name}: {e}"
+
+    def type_text(self, text: str) -> str:
+        """
+        Types the given text using keyboard simulation.
+        """
+        try:
+            print(f"[DEBUG] type_text called with text: {text}")
+            try:
+                # Empty try block is not valid, adding except
+                pass
+            except Exception as e:
+                print(f"[red]❌ Error: {e}[/red]")
+                # Attempt to find Notepad window and activate it
+                notepad_window = None
+                for window in pyautogui.getAllWindows():
+                    if "notepad" in window.title.lower() and "untitled" in window.title.lower():
+                        notepad_window = window
+                        break
+            
+            if notepad_window:
+                print(f"[DEBUG] Found Notepad window: {notepad_window.title}")
+                notepad_window.activate()
+                # Give some time for the window to activate
+                time.sleep(0.5)
+                print(f"[DEBUG] Notepad window activated. Attempting to type: {text}")
+                pyautogui.write(text)
+                print(f"[DEBUG] Successfully typed: {text}")
+            else:
+                print("[DEBUG] Notepad window not found or not active. Typing without explicit activation.")
+                pyautogui.write(text)
+                print(f"[DEBUG] Successfully typed (without explicit activation): {text}")
+            # Simulate typing using pyautogui
+            # pyautogui.write(text) # Removed duplicate call
+            print(f"[DEBUG] pyautogui.write called with: {text}")
+            return f"Typed: {text}"
+        except Exception as e:
+            return f"Error typing text: {e}"
     
     def close_application(self, app_name: str) -> str:
         """
-        Close an application
-        
-        Args:
-            app_name (str): Name of the application to close
-            
-        Returns:
-            str: Result message
+        Closes a specified application.
         """
         try:
             print(f"[cyan]🚫 Closing {app_name}...[/cyan]")
+            
+            if "notepad" in app_name.lower():
+                print(f"[cyan]Attempting to close Notepad with taskkill /F /IM notepad.exe[/cyan]")
+                result = subprocess.run(
+                    "taskkill /F /IM notepad.exe",
+                    shell=True,
+                    capture_output=True,
+                    text=True
+                )
+                print(f"[cyan]taskkill result: {result.returncode}, stdout: {result.stdout}, stderr: {result.stderr}[/cyan]")
+                if result.returncode == 0:
+                    return f"Successfully closed Notepad."
+                else:
+                    return f"Could not close Notepad. Process may not be running or access denied."
             
             if APP_OPENER_AVAILABLE:
                 app_close(app_name, match_closest=True)
@@ -992,23 +1019,40 @@ Disk Space for {drive}
     
     def type_text(self, text: str) -> str:
         """
-        Type text at current cursor position
-        
-        Args:
-            text (str): Text to type
-            
-        Returns:
-            str: Result message
+        Types the given text using keyboard simulation.
         """
         try:
-            # Add small delay for safety
-            time.sleep(0.5)
-            keyboard.write(text)
-            return f"Typed text: {text[:50]}{'...' if len(text) > 50 else ''}"
+            print(f"[DEBUG] type_text called with text: {text}")
+            try:
+                # Empty try block is not valid, so we'll pass and handle in except
+                pass
+            except Exception as e:
+                print(f"[red]❌ Error: {e}[/red]")
+                # Attempt to find Notepad window and activate it
+                notepad_window = None
+                for window in pyautogui.getAllWindows():
+                    if "notepad" in window.title.lower() and "untitled" in window.title.lower():
+                        notepad_window = window
+                        break
             
+            if notepad_window:
+                print(f"[DEBUG] Found Notepad window: {notepad_window.title}")
+                notepad_window.activate()
+                # Give some time for the window to activate
+                time.sleep(0.5)
+                print(f"[DEBUG] Notepad window activated. Attempting to type: {text}")
+                pyautogui.write(text)
+                print(f"[DEBUG] Successfully typed: {text}")
+            else:
+                print("[DEBUG] Notepad window not found or not active. Typing without explicit activation.")
+                pyautogui.write(text)
+                print(f"[DEBUG] Successfully typed (without explicit activation): {text}")
+            # Simulate typing using pyautogui
+            # pyautogui.write(text) # Removed duplicate call
+            print(f"[DEBUG] pyautogui.write called with: {text}")
+            return f"Typed: {text}"
         except Exception as e:
-            print(f"[red]❌ Error typing text: {e}[/red]")
-            return f"I couldn't type the text. Error: {str(e)}"
+            return f"Error typing text: {e}"
     
     def advanced_screenshot(self, region: tuple = None) -> str:
         """
